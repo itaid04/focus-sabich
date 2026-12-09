@@ -24,7 +24,7 @@ Next.js (App Router), TypeScript, Tailwind CSS, npm. The site is in Hebrew, righ
 - Design: the site is the stand itself. One radius (`rounded-site`, 4px) and one shadow (`shadow-site`), flat palette colors from `app/globals.css`, Karantina for the sign and headings, IBM Plex Sans Hebrew for text. The tile pattern (`.tiles`) is the only decoration. No pill buttons, gradients, glows or extra animation outside the home hero.
 - The home hero (`components/HeroScene.tsx`) reads `public/hero/manifest.json`: one entry per cut-out piece, in pixels of the original canvas. Its motion lives in `app/globals.css` and must keep working with `prefers-reduced-motion`.
 - Database changes go in `supabase/schema.sql` and `supabase/seed.sql`, and both files stay safe to run again.
-- Never change the database through the Supabase MCP (no tables, rows, constraints or triggers). Give the user the exact SQL to run and the steps: in the Supabase project, SQL Editor, New query, paste, Run. Wait until the user writes "הרצתי", then check the result through the MCP, which can read. The Supabase MCP asks for its own confirmation before SQL that changes things, and the VS Code extension cannot show that confirmation; our recommendation is to keep that confirmation and let the user run the SQL.
+- The user has allowed changing the database through the Supabase MCP (`read_only=true` was removed from `.mcp.json`). Still keep `supabase/schema.sql` and `supabase/seed.sql` as the record of every change, and tell the user what you are about to change before you run it. The Supabase MCP asks for its own confirmation before SQL that changes things, and the VS Code extension cannot show that confirmation; if it does not appear, give the user the exact SQL to run instead: in the Supabase project, SQL Editor, New query, paste, Run, and wait until the user writes "הרצתי".
 
 ## How to build hooks and checks in this project
 
@@ -41,8 +41,16 @@ The user asks in plain words. These conventions turn a plain request into a corr
 - After adding a hook, show the user only what you added, in plain words, and prove it works.
 - GitHub Actions: the workflow is `.github/workflows/check.yml`. It runs on every pull request, on the latest Ubuntu runner, with Node 22, and runs `npm ci`, `npm run check` and `npm run build`. Name its job `check`, because the ruleset requires that name. Use the current major versions of the official checkout and setup-node actions. Docs: https://docs.github.com/en/actions
 - The ruleset on `main`: require a pull request with 0 approvals (the student works alone), require the status check `check`, block deletion and force pushes, no bypass. Prefer the GitHub CLI (`gh api`) when it is logged in. Docs: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets
-- Never merge a pull request yourself unless the user asks you to; the user merges.
+- Claude merges a pull request only under the conditions in "Working with GitHub and Vercel" below; never before.
 - A business rule the user adds becomes a test inside `npm run check`, on the fixed menu in `tests/` (no network, no Supabase), with one clear failure line. A rule about the data itself (for example a price range) belongs in the database: say so and offer a rule about what the site shows.
+
+## Working with GitHub and Vercel
+
+- Merging a pull request: Claude merges it, only after the `check` status passed and after the user wrote "תמזג". Before that, Claude gives the user the Preview link and waits. After the merge, Claude deletes the branch, switches back to `main` and pulls the update.
+- The rule that protects `main` is never bypassed: no push straight to `main`, no merge with admin rights, and no bypass added to the ruleset.
+- Vercel is connected with the `vercel` CLI. The project URL and the publishable key come from Supabase through the MCP, not from `.env.local`, and go into both Production and Preview. A real secret, such as the Supabase secret key, Claude never puts anywhere; if one is needed, the user pastes it in the Vercel site.
+- Going back to an earlier version: Claude rolls the site back with the `vercel` CLI, and reminds the user that new deployments will not go live until the rollback is released.
+- Every reply to the user is in Hebrew, including a question Claude asks.
 
 ## The data path: Michal's form, the price rule, the change notice
 

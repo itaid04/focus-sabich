@@ -9,13 +9,15 @@
 // Code 2 matters: a Claude Code hook blocks only on exit code 2, and then Claude reads stderr.
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { listFiles, scanForSecrets } from "./scan-secrets.mjs";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// realpathSync.native fixes the drive letter's case on Windows ("c:\" from a hook becomes "C:\").
+// With two spellings of one folder, vitest loads itself twice and every test fails.
+const root = realpathSync.native(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const toPosix = (filePath) => filePath.split(path.sep).join("/");
 const firstLine = (text) =>
   String(text ?? "")
